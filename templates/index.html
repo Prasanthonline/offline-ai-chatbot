@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>AI Chatbot</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: "Segoe UI", sans-serif;
+    background: black;
+    color: white;
+}
+
+/* Sidebar */
+.sidebar {
+    position: fixed;
+    width: 250px;
+    height: 100%;
+    background: #111;
+    padding: 15px;
+}
+
+.sidebar button {
+    width: 100%;
+    padding: 10px;
+    background: #222;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.sidebar input {
+    width: 100%;
+    padding: 10px;
+    margin-top: 10px;
+    background: #222;
+    border: none;
+    color: white;
+    border-radius: 8px;
+}
+
+/* Main */
+.main {
+    margin-left: 260px;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+/* Chat area */
+.chat-box {
+    padding: 30px;
+    overflow-y: auto;
+    flex: 1;
+}
+
+/* Messages */
+.msg {
+    max-width: 60%;
+    padding: 12px;
+    margin: 10px 0;
+    border-radius: 10px;
+}
+
+.user {
+    background: linear-gradient(90deg, #6a5af9, #7f7fff);
+    margin-left: auto;
+}
+
+.bot {
+    background: #2a2a2a;
+}
+
+/* Input area (GEMINI STYLE) */
+.input-area {
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+}
+
+.input-box {
+    width: 70%;
+    background: #1e1e1e;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    padding: 10px;
+}
+
+.input-box input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: white;
+    padding: 10px;
+    outline: none;
+}
+
+.input-box button {
+    background: #10a37f;
+    border: none;
+    padding: 10px;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+/* File upload */
+.file-upload {
+    margin-right: 10px;
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar">
+    <button onclick="newChat()">+ New chat</button>
+    <input placeholder="Search chats...">
+</div>
+
+<!-- Main -->
+<div class="main">
+
+    <div id="chatBox" class="chat-box"></div>
+
+    <!-- GEMINI STYLE INPUT -->
+    <div class="input-area">
+        <div class="input-box">
+            
+            <!-- 📎 File Upload -->
+            <input type="file" id="file" class="file-upload">
+
+            <input type="text" id="message" placeholder="Ask anything...">
+
+            <button onclick="sendMessage()">➤</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+let chats = [];
+let currentChat = [];
+
+// Send message
+function sendMessage() {
+    let input = document.getElementById("message");
+    let fileInput = document.getElementById("file");
+
+    let msg = input.value.trim();
+    if (!msg && fileInput.files.length === 0) return;
+
+    let chatBox = document.getElementById("chatBox");
+
+    // user msg
+    if (msg) {
+        chatBox.innerHTML += `<div class="msg user">${msg}</div>`;
+    }
+
+    // typing
+    let typing = document.createElement("div");
+    typing.className = "msg bot";
+    typing.innerText = "Typing...";
+    chatBox.appendChild(typing);
+
+    let formData = new FormData();
+    formData.append("message", msg);
+
+    if (fileInput.files.length > 0) {
+        formData.append("file", fileInput.files[0]);
+    }
+
+    fetch("/chat", {
+        method: "POST",
+        body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+        typing.remove();
+        chatBox.innerHTML += `<div class="msg bot">${data.reply}</div>`;
+        chatBox.scrollTop = chatBox.scrollHeight;
+    });
+
+    input.value = "";
+    fileInput.value = "";
+}
+
+// Enter key
+document.getElementById("message").addEventListener("keypress", function(e) {
+    if (e.key === "Enter") sendMessage();
+});
+
+function newChat() {
+    document.getElementById("chatBox").innerHTML = "";
+}
+</script>
+
+</body>
+</html>
